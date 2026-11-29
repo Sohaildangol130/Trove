@@ -209,16 +209,18 @@ cardTex.colorSpace = THREE.SRGBColorSpace; cardTex.minFilter = THREE.LinearMipma
 const uniforms = {
   uTime: { value: 0 }, uTurn: { value: 0 }, uAtlas: { value: atlasTex }, uPer: { value: PER }, uSize: { value: P * 0.9 },
   uLight: { value: new THREE.Vector3(0, 1.6, 0) }, uHearth: { value: new THREE.Vector3(0, 0.45, -2.35) }, uMirror: { value: 0 }, uInside: { value: 0 }, uHover: { value: -1 },
-  uBlur: { value: 1.6 }, uPhoto: { value: 0.55 }, uSolid: { value: 0 }, uFade: { value: 1 }, uLift: { value: 0.6 }, uScatter: { value: 1 }, uFlick: { value: 1 },
+  uBlur: { value: 1.6 }, uPhoto: { value: 0.55 }, uSolid: { value: 0 }, uFade: { value: 1 }, uLift: { value: 0.6 }, uScatter: { value: 1 }, uFlick: { value: 1 }, uGather: { value: 0 },
 };
 const glassVert = `
 attribute vec3 aOff, aDisp, aFly; attribute vec4 aQuat; attribute float aCell, aBirth, aSeed, aLoose, aFade;
-uniform float uMirror, uTime, uSize, uLift, uScatter; 
-varying vec3 vW, vN; varying vec2 vUv; varying float vCell, vBirth, vSeed, vId, vEdge, vLoose, vFade, vFly, vPf;
+uniform float uMirror, uTime, uSize, uLift, uScatter, uGather;
+varying vec3 vW, vN; varying vec2 vUv; varying float vCell, vBirth, vSeed, vId, vEdge, vLoose, vFade, vFly, vPf, vGi;
 vec3 rot(vec4 q, vec3 v){ return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 void main(){
   // loose pieces breathe and drift a little
   float k = aLoose * aLoose;
+  // the start: every piece floats loose across the room until a hand gathers them into the house
+  float gi = clamp(uGather * 1.7 - aSeed * 0.7, 0.0, 1.0); gi = gi * gi * (3.0 - 2.0 * gi);
   vec3 bob = vec3(sin(uTime * 0.5 + aSeed * 40.0), sin(uTime * 0.7 + aSeed * 23.0), cos(uTime * 0.45 + aSeed * 31.0)) * (0.015 + k * 0.16);
   // the house keeps coming apart and gathering again, in slow waves that roll up through it
   float wave = 0.5 + 0.5 * sin(uTime * 0.42 - aOff.y * 0.45 + aSeed * 1.2);
@@ -240,8 +242,17 @@ void main(){
   float fs = ff * (9.0 + aSeed * 6.0);
   lp.xy = mat2(cos(fs), -sin(fs), sin(fs), cos(fs)) * lp.xy;
   lp.yz = mat2(cos(fs * 0.7), -sin(fs * 0.7), sin(fs * 0.7), cos(fs * 0.7)) * lp.yz;
-  vFly = ff; vPf = pf;
+  float gs = (1.0 - gi) * (uTime * 0.35 + aSeed * 20.0);
+  lp.xy = mat2(cos(gs), -sin(gs), sin(gs), cos(gs)) * lp.xy;
+  lp.yz = mat2(cos(gs * 0.6), -sin(gs * 0.6), sin(gs * 0.6), cos(gs * 0.6)) * lp.yz;
+  vFly = ff; vPf = pf; vGi = gi;
   vec3 p = rot(aQuat, lp) + home + wander + bob + (outDir * 1.0 + vec3(0.0, 0.45 + aSeed * 0.8, 0.0)) * br + push + aFly * ff;
+  if (gi < 1.0) {
+    vec3 sd = normalize(vec3(sin(aSeed * 91.7 + 1.3), sin(aSeed * 47.3 + 4.1) * 0.6, cos(aSeed * 63.1 + 2.7)) + 1e-3);
+    vec3 far = vec3(0.0, 2.4, 0.0) + sd * (6.0 + fract(aSeed * 13.7) * 10.0)
+             + vec3(sin(uTime * 0.11 + aSeed * 21.0), sin(uTime * 0.09 + aSeed * 33.0), cos(uTime * 0.1 + aSeed * 15.0)) * 0.9;
+    p = mix(rot(aQuat, lp) + far, p, gi);
+  }
   p.y += uLift;
   if (uMirror > 0.5) p.y = -p.y;
   vec4 w = modelMatrix * vec4(p, 1.0);
@@ -254,7 +265,7 @@ void main(){
 }`;
 const glassFrag = `
 uniform float uTime, uTurn, uPer, uMirror, uInside, uHover, uBlur, uPhoto, uFade, uSolid, uFlick; uniform vec3 uLight, uHearth; uniform sampler2D uAtlas;
-varying vec3 vW, vN; varying vec2 vUv; varying float vCell, vBirth, vSeed, vId, vEdge, vLoose, vFade, vFly, vPf;
+varying vec3 vW, vN; varying vec2 vUv; varying float vCell, vBirth, vSeed, vId, vEdge, vLoose, vFade, vFly, vPf, vGi;
 // warm iridescence: amber, peach, rose, lilac, a breath of sky blue
 vec3 pal(float h){
   h = fract(h) * 5.0;
@@ -308,6 +319,7 @@ void main(){
   float age = uTime - vBirth;
   col += vec3(1.0, 0.85, 0.7) * has * step(2.6, age) * exp(-max(age - 2.6, 0.0) * 1.8) * 0.7;   // a soft flash as it lands
   col += vec3(1.0, 0.8, 0.6) * vFly * 2.5; alpha = max(alpha, vFly);                                 // bright while it falls
+  alpha = max(alpha, 0.16 * (1.0 - vGi)); col *= mix(1.0, mix(0.7, 0.45, has), sqrt(1.0 - vGi));   // loose pieces at the start: soft, not blinding
   if (abs(vId - uHover) < 0.5) { col = col * 1.5 + vec3(0.25, 0.2, 0.18); alpha = max(alpha, 0.75); }
   if (uMirror > 0.5) { col *= mix(0.38, 0.8, uInside) * exp(vW.y * mix(0.7, 0.2, uInside)); }
   alpha *= uFade * vFade * mix(1.0, 0.12, smoothstep(0.15, 0.9, vPf));   // blown pieces almost dissolve
@@ -605,7 +617,7 @@ function frameCamera(dt) {
   camera.fov = lerp(40, 62, ease); camera.updateProjectionMatrix();
   uniforms.uInside.value = ease;
   const v = $('#view'), ins = e > 0.5;
-  if (v.classList.contains('inside') !== ins) { v.classList.toggle('inside', ins); v.textContent = ins ? 'Inside the house' : 'Outside view'; }
+  if (v.classList.contains('inside') !== ins) v.classList.toggle('inside', ins);
   return ease;
 }
 
@@ -672,7 +684,17 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000); lastFrame = now;
   const t = clock(); uniforms.uTime.value = t;
   if (!dragging) { view.yaw += view.vyaw * dt; view.vyaw *= Math.exp(-dt * 2.5); }
-  if (!dragging && view.inside < 0.5) view.yaw += 0.025 * dt * (1 - view.inside * 2);   // the house slowly turns by itself
+  if (!dragging && view.inside < 0.5 && view.yawGoal == null) view.yaw += 0.025 * dt * (1 - view.inside * 2);   // the house slowly turns by itself
+  if (view.yawGoal != null) {   // stepping in: swing round to the door first, then go through it
+    view.yaw += (view.yawGoal - view.yaw) * (1 - Math.exp(-dt * 3.2)); view.vyaw = 0;
+    view.pitch += (0.06 - view.pitch) * (1 - Math.exp(-dt * 3));
+    if (view.insideT < 0.5 || view.inside > 0.97) view.yawGoal = null;
+  }
+  // the start: the pieces gather into the house, or drift apart again when nobody has been here for a while
+  intro.g = clamp(intro.g + (intro.on ? -dt / 2.4 : dt / 3.4), 0, 1);
+  uniforms.uGather.value = intro.g;
+  thrMat.uniforms.uShow.value = clamp((intro.g - 0.85) / 0.15, 0, 1);
+  if (!intro.on && view.insideT < 0.5 && spot.v == null && $('#focus').hidden && now - intro.seen > IDLE) scatterHouse();
   // turning the house moves the light: the hue follows how far it has turned
   view.turnHue += (view.yaw - lastYaw) * 0.35 + (view.pitch - (frame.lp ?? view.pitch)) * 0.25; lastYaw = view.yaw; frame.lp = view.pitch;
   uniforms.uTurn.value = view.turnHue;
@@ -705,7 +727,8 @@ function frame(now) {
   trailMat.uniforms.uScale.value = innerHeight * renderer.getPixelRatio() / 900 * 16;
   updateTrails(t);
   if (view.insideT < 0.5) view.ipitch *= Math.exp(-dt * 3);   // outside, the gaze levels again   // magnetic pull back into the house
-  updateHover();
+  if (!intro.on) updateHover(); else setHover(null);
+  placePick();
   renderFrame(t);
   drawHands(now);
   if (!$('#debug').hidden) $('#debug').textContent = `${pieces.size} pieces · ${N} puzzle spots · ${renderer.info.render.calls} draws`;
@@ -871,7 +894,8 @@ $('#focus').addEventListener('click', () => { if (!ink.on) closeFocus(); });
 let dragging = false, drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; dragging = true; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
-  pointerSource = 'mouse';
+  pointerSource = 'mouse'; intro.seen = performance.now();
+  if (intro.on) return;
   pointerNdc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); pointerMoved = true;
   if (!drag) {
     if (lastPush) { projectPieces(); pushAt(lastPush.x, lastPush.y, e.clientX, e.clientY); }
@@ -891,7 +915,7 @@ canvas.addEventListener('wheel', e => { e.preventDefault();
   if (view.insideT > 0.5) view.ipitch = clamp(view.ipitch - e.deltaY * 0.0022, -0.85, 1.1);   // scroll to look up and down
   else { view.zoom = clamp(view.zoom * Math.exp(e.deltaY * 0.0012), 0.5, 1.8); if (view.zoom < 0.55 && e.deltaY < 0) { view.insideT = 1; view.zoom = 1; } }
 }, { passive: false });
-canvas.addEventListener('dblclick', () => { view.insideT = view.insideT > 0.5 ? 0 : 1; });
+canvas.addEventListener('dblclick', () => { if (!intro.on) view.insideT > 0.5 ? (view.insideT = 0) : stepIn(); });
 function turn(dyaw, dpitch) {
   view.yaw -= dyaw;
   if (view.inside > 0.5) view.ipitch = clamp(view.ipitch - dpitch * 0.9, -0.85, 1.1);   // inside: look up and down
@@ -900,7 +924,8 @@ function turn(dyaw, dpitch) {
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
-  else if (k === 'i' || k === ' ') { e.preventDefault(); view.insideT = view.insideT > 0.5 ? 0 : 1; }
+  else if (k === 'i' || k === ' ') { e.preventDefault(); if (intro.on) beginHouse(); else view.insideT > 0.5 ? (view.insideT = 0) : stepIn(); }
+  else if (k === 'b') intro.on ? beginHouse() : scatterHouse();
   else if (k === 'r') { view.yaw = -0.5; view.pitch = 0.12; view.zoom = 1; view.insideT = 0; }
   else if (k === 'd') $('#debug').hidden = !$('#debug').hidden;
   else if (k === 'c') $('#cambubble').hidden = !$('#cambubble').hidden;
@@ -933,13 +958,42 @@ async function initHands() {
 //           · bring both open palms together: step back out (from a photo first, then from the house)
 let twoHist = [];
 const edgeSteer = { x: 0, y: 0 }, steerS = { x: 0, y: 0 };
-// One big, easy target to step in and out: hover a hand over it for a moment (or click it).
-const door = { el: $('#door'), over: false, since: 0, cool: 0, now: 0 };
+// The start screen: the pieces float loose until someone holds an open hand on the circle.
+const IDLE = 90000;
+const intro = { on: true, g: 0, el: $('#begin'), ring: $('#beginRing'), since: 0, over: false, seen: performance.now() };
+function beginHouse() {
+  if (!intro.on) return;
+  intro.on = false; intro.seen = performance.now(); view.yaw = 0.35; view.pitch = 0.12;
+  intro.el.classList.add('go'); intro.ring.style.setProperty('--p', 1);
+  document.body.classList.remove('intro');
+  setTimeout(() => { if (!intro.on) intro.el.hidden = true; }, 1500);
+}
+function scatterHouse() {
+  intro.on = true; closeFocus(); closeSpot(); view.insideT = 0; view.yawGoal = null;
+  intro.el.hidden = false; intro.el.classList.remove('go', 'over'); intro.ring.style.setProperty('--p', 0);
+  document.body.classList.add('intro');
+}
+intro.ring.addEventListener('click', beginHouse);
+function dwellBegin(c, open, now) {
+  const r = intro.ring.getBoundingClientRect(), pad = 30;
+  const over = !!c && c.x * innerWidth > r.left - pad && c.x * innerWidth < r.right + pad && c.y * innerHeight > r.top - pad && c.y * innerHeight < r.bottom + pad;
+  if (over && open && !intro.over) intro.since = now;
+  intro.over = over && open;
+  intro.el.classList.toggle('over', over);
+  const p = intro.over ? clamp((now - intro.since) / 1400, 0, 1) : 0;
+  intro.ring.style.setProperty('--p', p);
+  if (p >= 1) beginHouse();
+}
+// Stepping in swings the house round to its door and goes through it.
+function stepIn() { view.yawGoal = Math.round(view.yaw / (Math.PI * 2)) * Math.PI * 2; view.insideT = 1; view.ipitch = 0; }
+// The round button beside the house: pinch (or make a fist) on it, then open the hand.
+const door = { el: $('#door'), box: $('#doorWrap'), over: false, armed: false, armedAt: 0, left: 0, cool: 0, now: 0 };
 function doorAction() {
   if (spot.v != null) { closeSpot(); door.cool = door.now + 800; return; }
   if (ink.on) { finishDrawing(); door.cool = door.now + 1200; return; }
   if (!$('#focus').hidden) closeFocus();
-  else view.insideT = view.insideT > 0.5 ? 0 : 1;
+  else if (view.insideT > 0.5) view.insideT = 0;
+  else stepIn();
   view.ipitch = 0; twoHist.length = 0; door.cool = door.now + 1500;
 }
 door.el.addEventListener('click', doorAction);
@@ -958,28 +1012,75 @@ function dwellX(c, now) {
   if (p >= 1) { xc.over = false; doorAction(); }
   return over;
 }
-function dwellDoor(c, now) {
-  if (dwellX(c, now)) return;
-  let over = false; door.now = now;
-  if (c && now > door.cool) {
-    const r = door.el.getBoundingClientRect(), x = c.x * innerWidth, y = c.y * innerHeight, pad = 30;
-    over = x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
-  }
-  if (over && !door.over) door.since = now;
+const overDoor = c => {
+  if (!c) return false;
+  const r = door.el.getBoundingClientRect(), x = c.x * innerWidth, y = c.y * innerHeight, pad = 40;
+  return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
+};
+function doorGesture(c, closed, now) {
+  door.now = now;
+  if (dwellX(c, now)) { door.armed = false; return; }
+  const over = now > door.cool && overDoor(c);
+  if (over) door.left = now;
+  const near = over || (door.armed && now - door.left < 450);   // a little grace: opening the hand often moves it
+  if (near && closed) { if (!door.armed) door.armedAt = now; door.armed = true; }
+  else if (near && door.armed && c && now - door.armedAt > 120) { door.armed = false; doorAction(); }
+  else if (!near) door.armed = false;
   door.over = over;
-  const p = over ? clamp((now - door.since) / 1100, 0, 1) : 0;
-  door.el.style.setProperty('--p', p); door.el.classList.toggle('over', over);
-  if (p >= 1) { door.over = false; doorAction(); door.el.style.setProperty('--p', 0); }
+  door.box.classList.toggle('over', over); door.box.classList.toggle('armed', door.armed);
+  door.el.style.setProperty('--p', door.armed ? 1 : over ? 0.18 : 0);
 }
 function doorLabel() {
   const open = spot.v != null || !$('#focus').hidden;
   if (xc.el.hidden === open) xc.el.hidden = !open;
-  const t = ink.on ? 'Done' : spot.v != null ? 'Close' : !$('#focus').hidden ? 'Back' : view.insideT > 0.5 ? 'Step outside' : 'Step inside';
-  if (door.el.dataset.t !== t) { door.el.dataset.t = t; door.el.querySelector('span').textContent = t; }
+  const ins = view.insideT > 0.5 || open;
+  const t = ink.on ? 'Make a fist, then open, when you are done' : open ? 'Make a fist, then open, to go back'
+    : ins ? 'Make a fist, then open, to step out' : 'Pinch, then open, to step inside';
+  door.box.classList.toggle('inside', ins);
+  if (door.box.dataset.t !== t) { door.box.dataset.t = t; $('#doorText').textContent = t; door.el.setAttribute('aria-label', t); }
+  const v = $('#view'), vt = !ins ? 'Outside view' : open ? '' : preview || !CONFIG.gestures ? 'Click a piece to choose it' : 'Hold your open hand on a piece to choose it';
+  if (v.textContent !== vt) { v.textContent = vt; v.hidden = !vt; }
+}
+// Inside: hold an open hand on a piece; a ring fills around it, then the piece is chosen.
+const pick = { el: $('#pick'), key: null, v: null, since: 0, lost: 0, p: 0, fired: false };
+function pickTick(h, now) {
+  if (pick.fired) return;
+  if (h && h.voxel != null) {
+    if (pick.key === h.key) pick.lost = 0;
+    else if (pick.key == null || (pick.lost && now - pick.lost > 220)) { pick.key = h.key; pick.v = h.voxel; pick.since = now; pick.lost = 0; }
+    else if (!pick.lost) pick.lost = now;
+  } else if (pick.key != null) { if (!pick.lost) pick.lost = now; else if (now - pick.lost > 300) pick.key = null; }
+  pick.p = pick.key != null ? clamp((now - pick.since - 150) / 1300, 0, 1) : 0;
+  if (pick.p >= 1) {
+    pick.fired = true;
+    setTimeout(() => {
+      const v = pick.v, slot = [...pieces.keys()].find(s => voxelOf(s) === v);
+      if (view.insideT > 0.5) { if (slot != null) openFocus(pieces.get(slot)); else openSpot(v); }
+      pick.key = null; pick.fired = false; pick.p = 0;
+    }, 550);
+  }
+}
+const _pp = new THREE.Vector3(), _pq = new THREE.Vector3();
+function placePick() {
+  const el = pick.el, show = pick.key != null && view.insideT > 0.5 && spot.v == null && $('#focus').hidden;
+  if (!show) { if (!el.hidden) el.hidden = true; return; }
+  const sl = slots[pick.v], lift = uniforms.uLift.value;
+  _pp.copy(sl.pos); _pp.y += lift; _pq.set(P * 0.5, 0, 0).applyQuaternion(sl.rot).add(_pp);
+  _pp.project(camera); _pq.project(camera);
+  if (_pp.z > 1) { el.hidden = true; return; }
+  const x = (_pp.x + 1) / 2 * innerWidth, y = (1 - _pp.y) / 2 * innerHeight;
+  const half = Math.hypot((_pq.x - _pp.x) / 2 * innerWidth, (_pq.y - _pp.y) / 2 * innerHeight);
+  el.hidden = false;
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.setProperty('--s', clamp(half * 3.2, 60, 260) + 'px'); el.style.setProperty('--p', pick.p);
+  el.classList.toggle('done', pick.fired);
+  const has = [...pieces.keys()].some(s => voxelOf(s) === pick.v);
+  const t = pick.fired ? 'Piece selected' : has ? 'Open this piece?' : 'Add a piece here?';
+  if ($('#pickText').textContent !== t) $('#pickText').textContent = t;
 }
 function onHands(tr, now, G) {
   onHands.G = G;
   tracks = tr.filter(t => !t.lost);
+  if (tracks.length) intro.seen = performance.now();
   // smooth the hands: slow movements are steadied a lot, fast ones still follow quickly (no jitter, no lag)
   const next = new Map(tracks.map(t => {
     const r = toScreen(t), q = prev.get(t.id);
@@ -991,6 +1092,18 @@ function onHands(tr, now, G) {
   const isOpen = t => t.gesture === G.OPEN;
   const inside = view.insideT > 0.5;
   let mode = null, cursor = null; hint = '';
+  if (intro.on) {   // the start: hold an open hand on the circle
+    const t = tracks.find(isOpen) || tracks[0], c = t ? next.get(t.id) : null;
+    dwellBegin(c, t && isOpen(t), now);
+    hint = t ? (intro.over ? 'keep it there' : 'hold your open hand on the circle') : '';
+    prev = next; pick.key = null;
+    if (active !== null) { active = null; for (const el of document.querySelectorAll('#guide [data-g]')) el.classList.remove('on'); }
+    return;
+  }
+  // a hand on the round button belongs to the button (pinch or fist, then open)
+  const doorT = tracks.find(t => overDoor(next.get(t.id))) || (door.armed ? tracks[0] : null);
+  const doorC = doorT ? next.get(doorT.id) : null;
+  let chose = false;
   const two = tracks.slice(0, 2).sort((a, b) => next.get(a.id).x - next.get(b.id).x);   // left, right on screen
 
   // two hands, whatever their shape: watch how far apart they are over the last 1.5 s.
@@ -1022,13 +1135,15 @@ function onHands(tr, now, G) {
 
   if (!inside) {
     const t = two.length === 2 ? null : (tracks.find(isFist) || tracks.find(isOpen) || tracks[0]);
-    if (t && isFist(t)) {
+    if (t && t === doorT) {
+      mode = 'step'; cursor = doorC; hint = door.armed ? 'now open your hand' : 'pinch, then open';
+    } else if (t && isFist(t)) {
       mode = 'grab'; hint = 'holding · move to turn · open to let go';
       const c = next.get(t.id), p = prev.get(t.id);
       if (p) turn((c.x - p.x) * 3.2, (c.y - p.y) * 1.6);
       view.vyaw = 0;
     } else if (t && mode !== 'step') {
-      mode = 'stir'; hint = door.over ? 'hold still to step inside' : 'sweep through the house · hold a hand on Step inside';
+      mode = 'stir'; hint = 'sweep through the house · pinch on the circle to step inside';
       const c = next.get(t.id), p = prev.get(t.id); cursor = c;   // an open hand blows the pieces aside
       if (p) { projectPieces(); pushAt(p.x * innerWidth, p.y * innerHeight, c.x * innerWidth, c.y * innerHeight); }
     }
@@ -1036,8 +1151,8 @@ function onHands(tr, now, G) {
     // drawing on a piece: point one finger (or pinch) to draw, open the hand to move without drawing
     const aim = tracks[0], c = next.get(aim.id); cursor = c; edgeSteer.x = edgeSteer.y = 0;
     const pen = aim.gesture === G.POINT || aim.gesture === G.PINCH;
-    inkAt(c.x * innerWidth, c.y * innerHeight, pen && !door.over);
-    mode = 'point'; hint = pen ? 'drawing · open your hand to stop' : 'point one finger to draw · hold on Done to finish';
+    inkAt(c.x * innerWidth, c.y * innerHeight, pen && !door.over && !door.armed);
+    mode = 'point'; hint = pen ? 'drawing · open your hand to stop' : 'point one finger to draw · fist, then open, on the circle when done';
   } else if (!closing) {
     // inside: one hand is the cursor. Take it to the edge of the screen and the room turns that way;
     // close it on a photo to open it. Two hands moving together turn the room with them.
@@ -1050,17 +1165,23 @@ function onHands(tr, now, G) {
     } else if (tracks[0]) {
       const aim = tracks[0], c = next.get(aim.id); cursor = c; pointerSource = 'hand';
       pointerNdc = new THREE.Vector2(c.x * 2 - 1, -(c.y * 2 - 1)); pointerMoved = true;
-      const zx = 0.2, zy = 0.16, onDoor = door.over;
-      if (c.x < zx) edgeSteer.x = -(((zx - c.x) / zx) ** 1.4); else if (c.x > 1 - zx) edgeSteer.x = ((c.x - 1 + zx) / zx) ** 1.4;
-      if (!onDoor) { if (c.y < zy) edgeSteer.y = -(((zy - c.y) / zy) ** 1.4); else if (c.y > 1 - zy) edgeSteer.y = ((c.y - 1 + zy) / zy) ** 1.4; }
-      if (isFist(aim) && aim.changed && hover && $('#focus').hidden) { if (hover.slot != null) openFocus(pieces.get(hover.slot)); else if (hover.voxel != null && spot.v !== hover.voxel) openSpot(hover.voxel); }
-      mode = 'point';
-      hint = !$('#focus').hidden ? 'hold your hand on Back to return' : edgeSteer.x || edgeSteer.y ? 'turning · come back to the middle to stop' : 'move to the edge to turn · make a fist on a photo';
+      const zx = 0.2, zy = 0.16, onDoor = aim === doorT;
+      if (!onDoor) {
+        if (c.x < zx) edgeSteer.x = -(((zx - c.x) / zx) ** 1.4); else if (c.x > 1 - zx) edgeSteer.x = ((c.x - 1 + zx) / zx) ** 1.4;
+        if (c.y < zy) edgeSteer.y = -(((zy - c.y) / zy) ** 1.4); else if (c.y > 1 - zy) edgeSteer.y = ((c.y - 1 + zy) / zy) ** 1.4;
+      }
+      const choosing = !onDoor && isOpen(aim) && $('#focus').hidden && spot.v == null && !edgeSteer.x && !edgeSteer.y;
+      pickTick(choosing ? hover : null, now); chose = true;
+      mode = onDoor ? 'step' : 'point';
+      const opened = !$('#focus').hidden || spot.v != null;
+      hint = onDoor ? (door.armed ? 'now open your hand' : 'make a fist, then open')
+        : opened ? 'fist, then open, on the circle to go back' : edgeSteer.x || edgeSteer.y ? 'turning · come back to the middle to stop'
+        : pick.key != null ? 'keep your open hand there' : 'hold your open hand on a piece';
     }
   }
-  // the door button: hold any hand on it for a moment
-  const doorHand = cursor || (tracks.length === 1 ? next.get(tracks[0].id) : null);
-  dwellDoor(doorHand, now);
+  // the round button: pinch or fist on it, then open (the X: hold a hand on it)
+  if (!chose) pickTick(null, now);
+  doorGesture(doorC || cursor || (tracks.length === 1 ? next.get(tracks[0].id) : null), doorT ? isFist(doorT) : false, now);
   if (!cursor && pointerSource === 'hand') pointerNdc = null;
   prev = next;
   if (mode !== active) { active = mode; for (const el of document.querySelectorAll('#guide [data-g]')) el.classList.toggle('on', el.dataset.g === mode); }
@@ -1192,4 +1313,4 @@ if (preview || new URLSearchParams(location.search).has('preview')) {
   initHands();
 }
 requestAnimationFrame(frame);
-window.house = { spot, openSpot, ink, startDrawing, finishDrawing, inkAt, pushAt, H, vel, view, pieces, addDemoPieces, uniforms, flyers, camera, F, onHands: (...a) => onHands(...a), openFocus, count: N };
+window.house = { intro, pick, door, beginHouse, scatterHouse, spot, openSpot, ink, startDrawing, finishDrawing, inkAt, pushAt, H, vel, view, pieces, addDemoPieces, uniforms, flyers, camera, F, onHands: (...a) => onHands(...a), openFocus, count: N };

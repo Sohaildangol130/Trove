@@ -76,14 +76,43 @@ body:active { cursor: grabbing; }
 .debug { position: fixed; z-index: 6; left: 50%; top: 4px; transform: translateX(-50%); font: 11px ui-monospace, Menlo, monospace;
   color: #ffe; background: rgba(0, 0, 0, 0.6); padding: 3px 8px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { .focus canvas { animation: none; } }
-.door { position: fixed; z-index: 5; left: 50%; bottom: calc(var(--edge) + 34px + clamp(48px, 5.3vmin, 68px)); transform: translateX(-50%);
-  display: flex; align-items: center; gap: 10px; padding: 8px 20px 8px 8px; border: 0; border-radius: 999px; cursor: pointer; font: inherit; color: var(--cream);
-  font-size: clamp(11px, 1.3vmin, 14px); font-weight: 500; letter-spacing: 0.04em;
-  background: conic-gradient(from -90deg, rgba(255, 150, 200, 0.55) calc(var(--p, 0) * 360deg), transparent 0) border-box, var(--glass);
-  box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform 0.3s, box-shadow 0.3s; }
-.door svg { width: 30px; height: 30px; padding: 5px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: #ffc7d6; }
-.door.over, .door:hover { transform: translateX(-50%) scale(1.08); box-shadow: inset 0 0 0 1px rgba(255, 170, 210, 0.7), 0 0 30px rgba(255, 92, 154, 0.45); }
-.door.over svg, .door:hover svg { background: var(--irid); color: #1d0a14; }
+/* the round button beside the house, as in the reference: pinch (or make a fist) on it, then open the hand */
+.door { position: fixed; z-index: 5; right: 11vw; top: 50%; transform: translateY(-50%); width: 22vmin; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.door p, .begin p { margin: 0; font-size: clamp(10px, 1.25vmin, 13px); font-weight: 500; letter-spacing: 0.03em; color: var(--soft); text-shadow: 0 1px 12px rgba(0, 0, 0, 0.5); }
+.door-ring, .begin-ring { --s: clamp(72px, 11vmin, 120px); width: var(--s); aspect-ratio: 1; border: 0; border-radius: 50%; cursor: pointer; padding: 0; display: grid; place-items: center; color: var(--cream);
+  background: radial-gradient(closest-side, rgba(60, 22, 40, 0.55) 86%, transparent 87%), conic-gradient(from -90deg, #ff5c9a calc(var(--p, 0) * 360deg), rgba(255, 200, 225, 0.22) 0);
+  box-shadow: 0 0 0 9px rgba(255, 190, 220, 0.05), 0 0 0 10px rgba(255, 190, 220, 0.12), 0 0 40px rgba(255, 92, 154, 0.2);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform 0.35s cubic-bezier(.2, 1.4, .4, 1), box-shadow 0.35s; }
+.door-ring svg, .begin-ring svg { width: 40%; height: 40%; grid-area: 1 / 1; transition: opacity 0.25s, transform 0.25s; }
+.door-ring .i-fist { opacity: 0; transform: scale(0.8); }
+.door.inside .door-ring .i-open, .door.armed .door-ring .i-open { opacity: 0; transform: scale(0.8); }
+.door.inside .door-ring .i-fist, .door.armed .door-ring .i-fist { opacity: 1; transform: none; }
+.door.inside.armed .door-ring .i-open { opacity: 1; transform: none; } .door.inside.armed .door-ring .i-fist { opacity: 0; }
+.door.over .door-ring, .door-ring:hover, .begin.over .begin-ring, .begin-ring:hover { transform: scale(1.07);
+  box-shadow: 0 0 0 9px rgba(255, 150, 200, 0.1), 0 0 0 10px rgba(255, 150, 200, 0.4), 0 0 50px rgba(255, 92, 154, 0.45); }
+.door.armed .door-ring { transform: scale(0.94); box-shadow: 0 0 0 9px rgba(255, 92, 154, 0.18), 0 0 0 11px rgba(255, 92, 154, 0.8), 0 0 70px rgba(255, 92, 154, 0.7); }
+body.intro .door, body.intro .guide, body.intro .view, body.intro .caption { opacity: 0; pointer-events: none; }
+.door, .guide, .view { transition: opacity 0.8s; }
+
+/* the start: loose pieces float across the room; hold an open hand on the circle and they gather into the house */
+.begin { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; align-content: center; gap: 18px; pointer-events: none; transition: opacity 0.9s 0.3s; }
+.begin-ring { --s: clamp(110px, 16vmin, 170px); pointer-events: auto; position: relative; animation: breathe 3.2s ease-in-out infinite; }
+.begin-ring::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 150, 200, 0.7); opacity: 0; pointer-events: none; }
+.begin.go .begin-ring::after { animation: ripple 1.3s cubic-bezier(.2, .7, .3, 1) both; }
+.begin.go .begin-ring { animation: none; transform: scale(1.04); }
+.begin.go { opacity: 0; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 14px rgba(255, 190, 220, 0.06), 0 0 0 15px rgba(255, 190, 220, 0.16), 0 0 60px rgba(255, 92, 154, 0.3); } }
+@keyframes ripple { from { transform: scale(1); opacity: 1; } to { transform: scale(4.5); opacity: 0; } }
+
+/* inside: a ring fills around the piece under your open hand, then it is chosen */
+.pick { position: fixed; z-index: 5; left: 0; top: 0; width: var(--s, 80px); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; }
+.pick i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from -90deg, #ff5c9a calc(var(--p, 0) * 360deg), rgba(255, 210, 230, 0.45) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  filter: drop-shadow(0 0 10px rgba(255, 92, 154, 0.7)); }
+.pick span { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); white-space: nowrap; padding: 6px 12px; border-radius: 999px;
+  font-size: clamp(10px, 1.2vmin, 13px); font-weight: 500; letter-spacing: 0.02em; color: var(--cream); background: rgba(40, 16, 28, 0.72); box-shadow: inset 0 0 0 1px var(--line); }
+.pick.done i { background: #ff5c9a; animation: pop 0.45s ease-out; }
+@keyframes pop { 50% { transform: scale(1.15); } }
 .spot { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 16px; cursor: pointer;
   background: radial-gradient(60% 60% at 50% 50%, rgba(70, 20, 50, 0.45), rgba(8, 3, 6, 0.8)); animation: fade 0.4s ease; padding-bottom: 16vh; }
 .spot-piece { position: relative; width: 50vmin; aspect-ratio: 1; display: grid; place-items: center; perspective: 900px; }
