@@ -66,17 +66,19 @@ around you, lit by a flickering, fire-like light.
 
 | | What it does |
 | --- | --- |
+| 🖐 hold an open hand on the circle (start screen) | the loose pieces floating around gather into the house; after 90 s with nobody there they drift apart again |
 | 🖐 sweep an open hand (outside) | the pieces you pass blow away like in a wind and drift back into the house |
 | ✊ fist and move (outside) | turn the house |
-| 🖐 hold a hand on the **Step inside / Step outside** button (bottom centre) | step in or out (it fills in about a second); also closes a photo or a QR |
+| 🤏 pinch on the round button beside the house, then open the hand | the house swings round to its door and you go in through it |
+| ✊ make a fist on the round button, then open (inside) | step out; with a photo or a QR open, go back to the room; while drawing, finish |
 | 🙌 backs of the hands together, then open them apart | also steps inside |
 | 🖐 one hand (inside) | a cursor on the walls; take it to the edge of the screen and the room turns that way |
 | 🙌 two hands moving together (inside) | turn the room with them; press the palms together to step out |
-| ✊ close your hand on a photo (inside) | open it |
-| ✊ close your hand on an empty place (inside) | a QR code just for that place: the photo sent from it lands there, then you can draw on it |
-| ☝️ point one finger (drawing) | draw on the new piece; open hand to move without drawing; hold on **Done** to put it back in the house |
+| 🖐 hold an open hand on a piece (inside) | a ring fills around it ("Open this piece?" / "Add a piece here?"), then the photo opens, or an empty place shows its own QR code: the photo sent from it lands there, then you can draw on it |
+| ☝️ point one finger (drawing) | draw on the new piece; open hand to move without drawing |
 | mouse | move to stir, drag to turn, scroll or double-click to step in, scroll inside to look up and down, click a piece to open it, click an empty place inside for its QR, drag to draw |
-| `I` or space | step in / out |
+| `I` or space | step in / out (on the start screen: begin) |
+| `B` | back to the start screen / begin |
 | `X` / `Shift+X` | add 60 / 300 test pieces (only on screen) |
 
 Font: Montserrat, in `public/type/` (SIL Open Font License).
