@@ -1,5 +1,5 @@
 // Hand tracking for the board: webcam → MediaPipe HandLandmarker → gestures.
-// The tracking and gesture recognition are the same as in Doodle Away (../js/gestures.js).
+// The tracking and gesture recognition live in ../js/gestures.js at the repository root.
 // With the Node server these live at /vendor, /models and /shared. As static files (GitHub Pages)
 // they are three folders up, at the root of the repository.
 import { online } from './api.js';

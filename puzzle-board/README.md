@@ -7,7 +7,7 @@ code on the board with their phone and get their own puzzle piece. They fill it 
 it, add stickers and send it. A second later it pops up big on the board and then settles into the
 puzzle. The board can be turned and zoomed with hand gestures in front of the webcam.
 
-HvA playground project. Lives next to Doodle Away and reuses its hand tracking.
+HvA playground project. Hand tracking is shared from the repository root (`js/gestures.js`).
 
 ## Run it
 
