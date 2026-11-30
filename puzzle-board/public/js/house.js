@@ -322,8 +322,7 @@ void main(){
   alpha = max(alpha, 0.16 * (1.0 - vGi)); col *= mix(1.0, mix(0.7, 0.45, has), sqrt(1.0 - vGi));   // loose pieces at the start: soft, not blinding
   if (abs(vId - uHover) < 0.5) { col = col * 1.5 + vec3(0.25, 0.2, 0.18); alpha = max(alpha, 0.75); }
   if (uMirror > 0.5) { col *= mix(0.38, 0.8, uInside) * exp(vW.y * mix(0.7, 0.2, uInside)); }
-  alpha *= uFade * vFade * mix(1.0, 0.12, smoothstep(0.15, 0.9, vPf));   // blown pieces almost dissolve
-  col *= mix(1.0, 0.5, smoothstep(0.15, 0.9, vPf));
+  alpha *= uFade * vFade;   // blown pieces stay fully visible while they fly and come back
   gl_FragColor = vec4(col * alpha, alpha);    // premultiplied, with a little extra glow
 }`;
 const glassMat = new THREE.ShaderMaterial({ vertexShader: glassVert, fragmentShader: glassFrag, uniforms,
@@ -682,12 +681,14 @@ function pushAt(x0, y0, x1, y1) {
 }
 function stepPieces(dt) {
   if (!simActive) return;
-  const k = 0.55, damp = Math.exp(-dt * 1.05), D = H.disp;   // loose spring: they sail far, then drift back over ~6 s
+  const k = 0.75, damp = Math.exp(-dt * 1.15), D = H.disp, MAX = 4.5;   // loose spring: they sail far, then float back in ~5 s
   let energy = 0;
-  for (let j = 0; j < N * 3; j++) {
-    vel[j] = (vel[j] - D[j] * k * dt) * damp;
-    D[j] += vel[j] * dt;
-    energy += Math.abs(vel[j]) + Math.abs(D[j]);
+  for (let i = 0; i < N * 3; i += 3) {
+    for (let j = i; j < i + 3; j++) { vel[j] = (vel[j] - D[j] * k * dt) * damp; D[j] += vel[j] * dt; }
+    // never so far that a piece leaves the screen or passes the camera: it stays in view and comes back
+    const m = Math.hypot(D[i], D[i + 1], D[i + 2]);
+    if (m > MAX) { const f = MAX / m; D[i] *= f; D[i + 1] *= f; D[i + 2] *= f; vel[i] *= 0.6; vel[i + 1] *= 0.6; vel[i + 2] *= 0.6; }
+    energy += Math.abs(vel[i]) + Math.abs(vel[i + 1]) + Math.abs(vel[i + 2]) + m;
   }
   if (energy < 1e-3 * N) { D.fill(0); vel.fill(0); simActive = false; }
   H.g.attributes.aDisp.needsUpdate = true;
