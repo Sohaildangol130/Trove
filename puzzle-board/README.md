@@ -1,6 +1,6 @@
-# Piece of Home: glass puzzle board
+# Trove: glass puzzle board
 
-*Share your piece of home with the community.*
+*Made of everyone's memories, kept lit by the next person.*
 
 A big shared board, on a laptop, TV or projector, made of glass puzzle pieces. Visitors scan the QR
 code on the board with their phone and get their own puzzle piece. They fill it with a photo, draw on
@@ -54,7 +54,7 @@ Supabase (`public/js/api.js`); with the Node server on the laptop nothing change
 an open house within about 3 seconds. Anyone with the link can add a piece; nobody can change or
 delete one from the page (do that in the Supabase dashboard).
 
-## New: the house (stories)
+## New: the house
 
 Open http://localhost:8080/house for the light version: an almost-house made of small translucent
 puzzle pieces that hovers above a glossy floor in a warm haze. Low down the puzzle is nearly
@@ -159,3 +159,11 @@ For an online version (people adding pieces from home, a weekly archive), the se
 for a hosted database like Supabase: the phone uploads the JPEG to its storage and the board
 listens for new rows. The pages wouldn't change much; only the `fetch('/api/…')` calls and the
 `EventSource` in `board.js` would.
+
+## Brand
+
+The product is called **Trove** (it used to be Piece of Home, and the house was called stories).
+The glass wordmark is `public/img/trove-wordmark.webp`, cut from the brand export. Type is
+Instrument Serif (headlines, the count, the tagline, in italic) and Google Sans (everything else),
+both self-hosted in `public/type/`. Live links: `/trove/` and `/trove/phone.html`; the old
+`/piece-of-home/` links keep working, so printed QR codes stay valid.

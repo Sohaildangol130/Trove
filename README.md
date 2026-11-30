@@ -9,7 +9,7 @@ watch it being drawn again.
 
 HvA playground project.
 
-> Also in this repo: **[Piece of Home](puzzle-board/)**, a glass puzzle board that visitors add
+> Also in this repo: **[Trove](puzzle-board/)**, a glass puzzle board that visitors add
 > photos to from their phones, turned with the same hand tracking.
 
 ## Run it

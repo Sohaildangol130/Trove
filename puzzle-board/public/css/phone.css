@@ -1,10 +1,13 @@
-/* stories · the phone page. The same warm haze as the house, small quiet type, iridescent glass. */
-@font-face { font-family: 'Montserrat'; src: url('../type/montserrat.woff2') format('woff2'); font-weight: 300 700; font-display: swap; }
+/* Trove · the phone page. The same warm haze as the house, small quiet type, iridescent glass. */
+@font-face { font-family: 'Google Sans'; src: url('../type/google-sans.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../type/instrument-serif.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../type/instrument-serif-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
 :root {
   --cream: #fbe9ee; --soft: rgba(251, 233, 238, 0.66); --faint: rgba(251, 233, 238, 0.4);
   --glass: rgba(40, 16, 28, 0.38); --line: rgba(255, 200, 225, 0.18);
   --irid: linear-gradient(110deg, #ff9a62, #ff5c9a 40%, #a77bff 75%, #6f9bff);
-  --font: 'Montserrat', -apple-system, system-ui, sans-serif;
+  --font: 'Google Sans', -apple-system, system-ui, sans-serif;
+  --serif: 'Instrument Serif', 'Times New Roman', serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
@@ -14,14 +17,14 @@ body { font-family: var(--font); color: var(--cream); -webkit-font-smoothing: an
 button, label.btn { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
 
 .brand { position: fixed; z-index: 2; left: 18px; right: 18px; top: max(16px, env(safe-area-inset-top)); display: flex; align-items: center; gap: 8px; }
-.brand svg { width: 22px; height: 22px; color: #ffc7d6; }
-.brand span { font-weight: 600; font-size: 14px; letter-spacing: 0.04em; }
+.brand .wordmark { display: block; height: 30px; width: auto; filter: drop-shadow(0 2px 12px rgba(255, 92, 154, 0.35)); }
 .tag { margin-left: auto; font-style: normal; font-size: 9px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
 
 .screen { height: 100dvh; display: flex; flex-direction: column; align-items: center; text-align: center;
   padding: calc(max(16px, env(safe-area-inset-top)) + 48px) 20px max(20px, env(safe-area-inset-bottom)); }
 .kicker { margin: 0 0 8px; font-size: 10px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; color: var(--soft); }
-h1 { margin: 0; font-size: clamp(20px, 5.6vw, 26px); font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; max-width: 15em; }
+h1 { margin: 0; font-family: var(--serif); font-size: clamp(28px, 8vw, 36px); font-weight: 400; line-height: 1.08; letter-spacing: -0.005em; max-width: 12em; }
+.tagline { margin: 10px 0 0; font-family: var(--serif); font-style: italic; font-size: 17px; line-height: 1.25; color: var(--cream); max-width: 18em; text-wrap: balance; }
 .hint { margin: 0; font-size: 12px; color: var(--soft); max-width: 22em; line-height: 1.5; }
 
 .piece-wrap { flex: 1; min-height: 0; width: 100%; display: grid; place-items: center; }

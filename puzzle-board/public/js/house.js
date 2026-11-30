@@ -1,4 +1,4 @@
-// stories: the house board. A house made of frosted glass cubes, each one lit from inside by a
+// Trove: the house board. A house made of frosted glass cubes, each one lit from inside by a
 // piece of home. The light is iridescent and shifts as you turn the house. Spread your hands to
 // step in through the door: inside, every pane is a shimmering piece of light.
 import * as THREE from './three.module.min.js';
@@ -592,7 +592,7 @@ async function onNewPiece(info) {
     if (info.redraw && pieces.has(info.slot)) { if (pieces.get(info.slot).img !== img) updatePiece(info.slot, img); return; }
     addPiece(info, img, clock() + 0.3);
     if (spot.v != null && voxelOf(info.slot) === spot.v) { closeSpot(); setTimeout(() => startDrawing(pieces.get(info.slot)), 3000); }
-    setCaption('A new piece of home is flying in', 4000);
+    setCaption('A new memory is flying in', 4000);
   } catch {}
 }
 
@@ -1208,7 +1208,7 @@ function drawHands(now) {
   }
   if (hint) {
     const top = pts.reduce((m, q) => (q.y > m.y ? q : m), pts[0]), fs = 12 * dpr;
-    hctx.font = `500 ${fs}px Montserrat, system-ui, sans-serif`;
+    hctx.font = `500 ${fs}px 'Google Sans', system-ui, sans-serif`;
     const w = hctx.measureText(hint).width + fs * 1.4, h = fs * 2;
     const bx = clamp(top.x - w / 2, 8 * dpr, W - w - 8 * dpr), by = Math.min(H - h - 8 * dpr, top.y + 48 * dpr);
     hctx.fillStyle = 'rgba(30,14,22,0.72)'; hctx.beginPath(); hctx.roundRect(bx, by, w, h, h / 2); hctx.fill();

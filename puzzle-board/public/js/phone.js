@@ -1,4 +1,4 @@
-// stories · the phone page. Pick a photo, say what it is about, send it: it flies into the house.
+// Trove · the phone page. Pick a photo, say what it is about, send it: it flies into the house.
 // With ?slot=N (the QR inside the house) the photo goes into that empty place.
 import { CONFIG } from './config.js';
 import { api } from './api.js';
@@ -133,7 +133,7 @@ $('#again').addEventListener('click', () => {
   for (const c of document.querySelectorAll('.chip')) c.classList.remove('on');
   $('#chooseBtn').hidden = false; $('#send').hidden = true; $('#changeBtn').hidden = true; $('#topics').hidden = true;
   $('#hint').textContent = 'A photo of something that feels like home';
-  if (wantSlot != null) { wantSlot = null; history.replaceState(null, '', location.pathname); $('#kicker').textContent = 'Piece of Home'; }
+  if (wantSlot != null) { wantSlot = null; history.replaceState(null, '', location.pathname); $('#kicker').textContent = 'Add your piece'; }
   show('pick'); count();
 });
 
@@ -141,7 +141,7 @@ $('#again').addEventListener('click', () => {
 $('#question').textContent = CONFIG.question;
 if (wantSlot != null) { $('#kicker').textContent = `You are filling place ${wantSlot + 1}`; }
 async function count() {
-  try { const n = await api.next(); const c = typeof n === 'number' ? n : 0; $('#count').textContent = c ? `${c} pieces in the house` : ''; } catch {}
+  try { const n = await api.next(); const c = typeof n === 'number' ? n : 0; $('#count').textContent = c ? `${c} memories kept` : ''; } catch {}
 }
 count();
 show('pick');
