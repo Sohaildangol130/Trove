@@ -1,5 +1,7 @@
-/* stories: the house board. A warm hazy room, small quiet type at the edges, the light does the talking. */
-@font-face { font-family: 'Montserrat'; src: url('../type/montserrat.woff2') format('woff2'); font-weight: 300 700; font-display: block; }
+/* Trove: the house board. A warm hazy room, small quiet type at the edges, the light does the talking. */
+@font-face { font-family: 'Google Sans'; src: url('../type/google-sans.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
+@font-face { font-family: 'Instrument Serif'; src: url('../type/instrument-serif.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: block; }
+@font-face { font-family: 'Instrument Serif'; src: url('../type/instrument-serif-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: block; }
 
 :root {
   --cream: #fbe9ee;
@@ -8,7 +10,8 @@
   --glass: rgba(40, 16, 28, 0.32);
   --line: rgba(255, 200, 225, 0.16);
   --irid: linear-gradient(110deg, #ff9a62, #ff5c9a 40%, #a77bff 75%, #6f9bff);
-  --font: 'Montserrat', -apple-system, system-ui, sans-serif;
+  --font: 'Google Sans', -apple-system, system-ui, sans-serif;
+  --serif: 'Instrument Serif', 'Times New Roman', serif;
   --edge: 2.6vmin;
 }
 * { box-sizing: border-box; }
@@ -20,11 +23,10 @@ body:active { cursor: grabbing; }
 #hands { pointer-events: none; z-index: 5; }
 
 .brand { position: fixed; z-index: 3; left: var(--edge); top: var(--edge); display: flex; align-items: center; gap: 8px; color: var(--cream); pointer-events: none; }
-.brand svg { width: clamp(20px, 2.4vmin, 28px); height: auto; color: #ffc7d6; }
-.brand span { font-weight: 600; font-size: clamp(13px, 1.5vmin, 17px); letter-spacing: 0.04em; }
+.brand .wordmark { display: block; height: clamp(26px, 3.6vmin, 44px); width: auto; filter: drop-shadow(0 2px 14px rgba(255, 92, 154, 0.35)); }
 
 .count { position: fixed; z-index: 3; right: var(--edge); top: var(--edge); text-align: right; display: grid; gap: 2px; pointer-events: none; }
-.count b { font-weight: 300; font-size: clamp(20px, 2.6vmin, 30px); line-height: 1; font-variant-numeric: tabular-nums; }
+.count b { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 3.4vmin, 40px); line-height: 1; font-variant-numeric: tabular-nums; }
 .count span { font-size: clamp(8px, 0.95vmin, 10px); font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--faint); }
 
 .pill { border-radius: 999px; background: var(--glass); box-shadow: inset 0 0 0 1px var(--line); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -98,6 +100,7 @@ body.intro .door, body.intro .guide, body.intro .view, body.intro .caption { opa
 .begin { position: fixed; inset: 0; z-index: 5; display: grid; place-items: center; align-content: center; gap: 18px; pointer-events: none; transition: opacity 0.9s 0.3s; }
 .begin-ring { --s: clamp(110px, 16vmin, 170px); pointer-events: auto; position: relative; animation: breathe 3.2s ease-in-out infinite; }
 .begin-ring::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 150, 200, 0.7); opacity: 0; pointer-events: none; }
+.begin .tagline { max-width: 22em; text-align: center; text-wrap: balance; font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; font-size: clamp(18px, 2.6vmin, 30px); line-height: 1.2; color: var(--cream); text-shadow: 0 1px 18px rgba(0, 0, 0, 0.45); }
 .begin.go .begin-ring::after { animation: ripple 1.3s cubic-bezier(.2, .7, .3, 1) both; }
 .begin.go .begin-ring { animation: none; transform: scale(1.04); }
 .begin.go { opacity: 0; }

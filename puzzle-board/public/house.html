@@ -3,7 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>stories · Piece of Home</title>
+  <title>Trove</title>
+  <meta name="description" content="Made of everyone's memories, kept lit by the next person.">
+  <link rel="preload" href="type/google-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="type/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/house.css">
 </head>
 <body class="intro">
@@ -11,14 +14,10 @@
   <canvas id="hands"></canvas>
 
   <header class="brand">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
-      <path d="M5 14.5 16 5l11 9.5V27H5z" opacity=".45"/>
-      <path d="M9 17.5h5.2a2.2 2.2 0 1 1 3.6 0H23V27H9z"/>
-      <circle cx="25.5" cy="7" r="1.1" fill="currentColor" stroke="none"/><circle cx="28" cy="10.5" r=".7" fill="currentColor" stroke="none"/></g></svg>
-    <span>stories</span>
+    <img class="wordmark" src="img/trove-wordmark.webp" alt="Trove" width="720" height="211">
   </header>
 
-  <div class="count"><b id="count">0</b><span>pieces of home</span></div>
+  <div class="count"><b id="count">0</b><span>memories kept</span></div>
 
   <div class="pill view" id="view">Outside view</div>
 
@@ -42,7 +41,7 @@
 
   <aside class="qr" id="qrbox">
     <img id="qr" alt="QR code to add your piece" src="/api/qr.svg">
-    <b>Share a piece of your home</b>
+    <b>Add your piece to Trove</b>
     <span class="url" id="url"></span>
   </aside>
 
@@ -54,6 +53,7 @@
   <div class="begin" id="begin">
     <button class="begin-ring" id="beginRing" type="button" aria-label="Begin"><svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13.5V6.6a1.2 1.2 0 0 1 2.4 0V11.5M10.4 11V4.8a1.2 1.2 0 0 1 2.4 0V11M12.8 11V5.6a1.2 1.2 0 0 1 2.4 0V11.5M15.2 12V8.2a1.2 1.2 0 0 1 2.4 0v6.3c0 3.6-2.4 6-5.6 6-2.3 0-3.6-1-5-3l-2.3-3.5a1.2 1.2 0 0 1 2-1.4L8 15.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <p>Hold your open hand here to begin</p>
+    <p class="tagline">Made of everyone’s memories, kept lit by the next person.</p>
   </div>
 
   <div class="pick" id="pick" hidden><i></i><span id="pickText">Add a piece here?</span></div>
