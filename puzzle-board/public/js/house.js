@@ -251,7 +251,7 @@ void main(){
     vec3 sd = normalize(vec3(sin(aSeed * 91.7 + 1.3), sin(aSeed * 47.3 + 4.1) * 0.6, cos(aSeed * 63.1 + 2.7)) + 1e-3);
     vec3 far = vec3(0.0, 2.4, 0.0) + sd * (6.0 + fract(aSeed * 13.7) * 10.0)
              + vec3(sin(uTime * 0.11 + aSeed * 21.0), sin(uTime * 0.09 + aSeed * 33.0), cos(uTime * 0.1 + aSeed * 15.0)) * 0.9;
-    p = mix(rot(aQuat, lp) + far, p, gi);
+    p = mix(rot(aQuat, lp) + far + push, p, gi);
   }
   p.y += uLift;
   if (uMirror > 0.5) p.y = -p.y;
@@ -631,10 +631,23 @@ const vel = new Float32Array(N * 3), scr = new Float32Array(N * 2), near = new F
 let lastPush = null, simActive = false;
 function projectPieces() {
   const lift = uniforms.uLift.value, cd = camera.position.distanceTo(_n.set(0, HOUSE_H * 0.5, 0));
+  const g = uniforms.uGather.value, t = uniforms.uTime.value;
   for (let i = 0; i < N; i++) {
     _v.set(H.off[i * 3], H.off[i * 3 + 1] + lift, H.off[i * 3 + 2]);
-    near[i] = clamp(1 - (_v.distanceTo(camera.position) - (cd - 3.5)) / 7 * 0.8, 0.2, 1);   // the side facing you catches most of the wind
-    _v.set(H.off[i * 3] * 1.24 + H.disp[i * 3], (H.off[i * 3 + 1] - 2.2) * 1.24 + 2.2 + H.disp[i * 3 + 1] + lift, H.off[i * 3 + 2] * 1.24 + H.disp[i * 3 + 2]).project(camera);
+    near[i] = g < 1 ? 1 : clamp(1 - (_v.distanceTo(camera.position) - (cd - 3.5)) / 7 * 0.8, 0.2, 1);   // the side facing you catches most of the wind
+    _v.set(H.off[i * 3] * 1.24 + H.disp[i * 3], (H.off[i * 3 + 1] - 2.2) * 1.24 + 2.2 + H.disp[i * 3 + 1] + lift, H.off[i * 3 + 2] * 1.24 + H.disp[i * 3 + 2]);
+    if (g < 1) {   // the start: where the loose piece floats (same as the shader)
+      const sd = H.seed[i]; let gi = clamp(g * 1.7 - sd * 0.7, 0, 1); gi = gi * gi * (3 - 2 * gi);
+      if (gi < 1) {
+        _n.set(Math.sin(sd * 91.7 + 1.3), Math.sin(sd * 47.3 + 4.1) * 0.6, Math.cos(sd * 63.1 + 2.7)).normalize();
+        const r = 6 + ((sd * 13.7) % 1) * 10;
+        const fx = _n.x * r + Math.sin(t * 0.11 + sd * 21) * 0.9 + H.disp[i * 3];
+        const fy = 2.4 + _n.y * r + Math.sin(t * 0.09 + sd * 33) * 0.9 + H.disp[i * 3 + 1] + lift;
+        const fz = _n.z * r + Math.cos(t * 0.1 + sd * 15) * 0.9 + H.disp[i * 3 + 2];
+        _v.set(fx + (_v.x - fx) * gi, fy + (_v.y - fy) * gi, fz + (_v.z - fz) * gi);
+      }
+    }
+    _v.project(camera);
     scr[i * 2] = (_v.x * 0.5 + 0.5) * innerWidth; scr[i * 2 + 1] = (0.5 - _v.y * 0.5) * innerHeight;
   }
 }
@@ -643,11 +656,11 @@ function pushAt(x0, y0, x1, y1) {
   if (view.inside > 0.5) return;
   const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy);
   if (len < 0.5) return;
-  const R = Math.max(50, innerHeight * 0.07);                     // only what you actually brush past
+  const R = Math.max(80, innerHeight * 0.12);                     // a wide gust around your hand
   const dist = camera.position.length(), px2w = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / innerHeight;
   const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
   const fwd = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2).negate();
-  const speed = Math.min(len, 60) * px2w * 1.7;   // they drift a little way and melt, not fly off                      // faster sweep, stronger gust
+  const speed = Math.min(len, 160) * px2w * 4.5;   // a fast sweep throws them far
   const ux = dx / len, uy = dy / len;
   for (let i = 0; i < N; i++) {
     const px = scr[i * 2] - x0, py = scr[i * 2 + 1] - y0;
@@ -669,7 +682,7 @@ function pushAt(x0, y0, x1, y1) {
 }
 function stepPieces(dt) {
   if (!simActive) return;
-  const k = 1.4, damp = Math.exp(-dt * 1.9), D = H.disp;   // lazy spring: floats away, settles back in ~3 s
+  const k = 0.55, damp = Math.exp(-dt * 1.05), D = H.disp;   // loose spring: they sail far, then drift back over ~6 s
   let energy = 0;
   for (let j = 0; j < N * 3; j++) {
     vel[j] = (vel[j] - D[j] * k * dt) * damp;
@@ -895,7 +908,11 @@ let dragging = false, drag = null;
 canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; dragging = true; canvas.setPointerCapture(e.pointerId); });
 canvas.addEventListener('pointermove', e => {
   pointerSource = 'mouse'; intro.seen = performance.now();
-  if (intro.on) return;
+  if (intro.on) {   // the start: the loose pieces can already be blown around
+    if (lastPush) { projectPieces(); pushAt(lastPush.x, lastPush.y, e.clientX, e.clientY); }
+    lastPush = { x: e.clientX, y: e.clientY };
+    return;
+  }
   pointerNdc = new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); pointerMoved = true;
   if (!drag) {
     if (lastPush) { projectPieces(); pushAt(lastPush.x, lastPush.y, e.clientX, e.clientY); }
@@ -921,9 +938,18 @@ function turn(dyaw, dpitch) {
   if (view.inside > 0.5) view.ipitch = clamp(view.ipitch - dpitch * 0.9, -0.85, 1.1);   // inside: look up and down
   else view.pitch = clamp(view.pitch + dpitch, -0.05, 0.9);
 }
+// fullscreen: the browser only allows it after a click or key, so the first one anywhere hides Chrome's bars
+// (F toggles it later). Installed as an app (Chrome menu → Cast, save and share → Install page as app) it opens without bars.
+let autoFull = true;
+function goFull() {
+  if (!autoFull) return; autoFull = false;
+  if (!document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+}
+addEventListener('pointerdown', goFull, { capture: true });
+addEventListener('keydown', e => { if (e.key.toLowerCase() !== 'f') goFull(); }, { capture: true });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  if (k === 'f') { autoFull = false; document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   else if (k === 'i' || k === ' ') { e.preventDefault(); if (intro.on) beginHouse(); else view.insideT > 0.5 ? (view.insideT = 0) : stepIn(); }
   else if (k === 'b') intro.on ? beginHouse() : scatterHouse();
   else if (k === 'r') { view.yaw = -0.5; view.pitch = 0.12; view.zoom = 1; view.insideT = 0; }
@@ -1095,6 +1121,10 @@ function onHands(tr, now, G) {
   if (intro.on) {   // the start: hold an open hand on the circle
     const t = tracks.find(isOpen) || tracks[0], c = t ? next.get(t.id) : null;
     dwellBegin(c, t && isOpen(t), now);
+    for (const h of tracks) {   // any open hand blows the loose pieces around
+      const hc = next.get(h.id), hp = prev.get(h.id);
+      if (hp && isOpen(h)) { projectPieces(); pushAt(hp.x * innerWidth, hp.y * innerHeight, hc.x * innerWidth, hc.y * innerHeight); }
+    }
     hint = t ? (intro.over ? 'keep it there' : 'hold your open hand on the circle') : '';
     prev = next; pick.key = null;
     if (active !== null) { active = null; for (const el of document.querySelectorAll('#guide [data-g]')) el.classList.remove('on'); }
