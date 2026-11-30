@@ -9,6 +9,9 @@ watch it being drawn again.
 
 HvA playground project.
 
+> The site root (https://aleeeksanndraa.github.io/gesture-playground/) now opens **Trove**, the house.
+> Doodle Away lives at `doodle-away.html`.
+
 > Also in this repo: **[Trove](puzzle-board/)**, a glass puzzle board that visitors add
 > photos to from their phones, turned with the same hand tracking.
 
@@ -19,12 +22,12 @@ offline at an exhibition.
 
 - **Mac:** double-click `Start Playground.command`. It starts a small local server and opens Chrome.
   The first time, right-click it and choose Open, because macOS asks about files from the internet.
-- **Anywhere:** `python3 -m http.server 8000` in this folder, then open http://localhost:8000 in Chrome.
+- **Anywhere:** `python3 -m http.server 8000` in this folder, then open http://localhost:8000/doodle-away.html in Chrome.
 
 The camera only works on `localhost` or over `https`, so always open it through the local server,
 not as a file.
 
-- `index.html`: the wall. Put it on the projector or TV, fullscreen (press F).
+- `doodle-away.html`: the wall. Put it on the projector or TV, fullscreen (press F).
 - `gallery.html`: the scrapbook gallery. New pages appear live.
 
 ## How to play
@@ -76,7 +79,7 @@ webcam (640×480) ─► MediaPipe HandLandmarker (max 2 hands, GPU, every camer
         ─► js/store.js      save {PNG, stroke data} ─► gallery.html (scrapbook + replay)
 ```
 
-The look (paper, pencil frame, marker title, margin doodles) is plain HTML/SVG/CSS in `index.html`,
+The look (paper, pencil frame, marker title, margin doodles) is plain HTML/SVG/CSS in `doodle-away.html`,
 `css/style.css` and `js/doodles.js`, so it is easy to restyle. Fonts are Patrick Hand and Gaegu
 (SIL Open Font License), in `fonts/`.
 
