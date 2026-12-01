@@ -66,15 +66,14 @@ around you, lit by a flickering, fire-like light.
 
 | | What it does |
 | --- | --- |
-| 🖐 hold an open hand on the circle (start screen) | the loose pieces floating around gather into the house; after 90 s with nobody there they drift apart again |
+| 🙌 hold up both open hands (start screen) | registers you as the player and the loose pieces gather into the house. From then on only your hands are followed; people moving behind you are ignored. After 15 s without your hands (`playerReleaseSeconds` in `config.js`) the house goes back to the start for the next person |
 | 🖐 sweep an open hand (outside) | the pieces you pass blow away like in a wind and drift back into the house |
 | ✊ fist and move (outside) | turn the house |
-| 🤏 pinch on the round button beside the house, then open the hand | the house swings round to its door and you go in through it |
-| ✊ make a fist on the round button, then open (inside) | step out; with a photo or a QR open, go back to the room; while drawing, finish |
-| 🙌 backs of the hands together, then open them apart | also steps inside |
-| 🖐 one hand (inside) | a cursor on the walls; take it to the edge of the screen and the room turns that way |
-| 🙌 two hands moving together (inside) | turn the room with them; press the palms together to step out |
-| 🖐 hold an open hand on a piece (inside) | a ring fills around it ("Open this piece?" / "Add a piece here?"), then the photo opens, or an empty place shows its own QR code: the photo sent from it lands there, then you can draw on it |
+| 🖐 hold a hand on the ✕ (inside) | with a photo or a QR open, go back to the room; while drawing, finish (there is no round step-in / step-out button any more) |
+| ✊✊ two fists, pull them apart (outside) | the camera moves up to the house as your fists separate; far enough apart and you go in. Open a hand halfway and it springs back. Only closed fists do this, not open palms |
+| ✊✊ two fists, bring them together (inside) | the opposite: the camera backs off towards the door, then you step out. At a piece (its QR or photo open) the same move pulls the camera back from the piece and returns you to the room; open your hands halfway and it springs back. While drawing, it finishes the drawing |
+| 🖐 open hand away from the middle (inside) | look around like a joystick: hold your hand left of the middle and the camera keeps panning left (same for right, up and down), faster the further out your hand is; back to the middle and it stops. Your hand is also the pointer: the piece under it lights up softly. Only an open hand moves the camera |
+| ✊ close your fist on a piece and hold it for a second (inside) | the glow fills up, then it opens the piece under your hand. Two closed fists never open a piece (that is the zoom-out move), and a fist still closed from it doesn't count until you open that hand: the camera zooms up to it while the rest of the house fades, and the photo opens, or an empty place shows its own QR code right on the piece (closing plays it all backwards): the photo sent from it lands there, then you can draw on it |
 | ☝️ point one finger (drawing) | draw on the new piece; open hand to move without drawing |
 | mouse | move to stir, drag to turn, scroll or double-click to step in, scroll inside to look up and down, click a piece to open it, click an empty place inside for its QR, drag to draw |
 | `I` or space | step in / out (on the start screen: begin) |

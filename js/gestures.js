@@ -84,6 +84,7 @@ export class HandTracker {
         this.tracks.set(t.id, t);
       } else { t = this.tracks.get(best); unmatched.delete(best); }
       t.wrist = wrist; t.seen = now; t.lost = false; t.landmarks = h.landmarks;
+      if (h.hand) t.hand = h.hand;   // 'Left' / 'Right' from MediaPipe, when the caller passes it
 
       const { g, scale } = classify(h.landmarks, t.gesture === G.PINCH);
       if (g === t.raw) t.rawCount++; else { t.raw = g; t.rawCount = 1; }
